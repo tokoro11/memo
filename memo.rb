@@ -1,83 +1,72 @@
 require "csv"
 
 # ===== メソッドの定義 =====
-def get_last_line_number
-  if File.exist?("memo.csv")
-    File.open("memo.csv").read.count("\n")
-  else
-    0
-  end
-end
-
-def show
-  CSV.foreach("memo.csv") do |row|
-    puts "#{row.first}: #{row.last}"
-  end
-  puts # 改行
-end
-
-
 
 # csvファイルへの書き込み
-def write(contents, mode)
-  CSV.open('memo.csv', mode) do |file|
-    # contents: Hash = {key => value}
-    contents.each do |index, content|
-      file << [index, content]
-    end
+def write(file_name, content, mode)
+  CSV.open("#{file_name}.csv", mode) do |file|
+    file << [content]
   end
 end
 
 def create
-  puts "新規メモを入力してください。"
+  puts "拡張子を除いたファイルを入力してください\n\n"
+  input_name = gets.to_s.chomp
+ 
+  file_name = File.basename(input_name, '.*')
 
-  content = gets.to_s.chomp
-  index = get_last_line_number + 1
+  puts "メモしたい内容を入力してください。"
+  puts "完了したらctr + d をおします"
+  # memoの内容
+  # content = gets.to_s.chomp
+  # content = $stdin.read;puts content;
+  content = STDIN.read
+  write(file_name, content, 'w')
+end
 
-  contents = {index.to_s => content}
-  write(contents, 'a')
-
-  puts "メモを作成しました！"
+def show(file_name)
+  CSV.foreach("#{file_name}.csv") do |row|
+    body = row.join(',')
+    if body.length > 20
+      puts "内容：#{body.slice(0..20)}...\n\n"
+    else
+      puts "内容：#{body}\n\n"
+    end
+  end
 end
 
 def update
-  puts "編集したいメモの番号を入力してください"
-  show
+  puts "編集したいファイル名を入力してください（拡張子を除く）\n\n"
+  input_name = gets.to_s.chomp
+  file_name = File.basename(input_name, '.*')
 
-  index = gets.to_i
-
-  if (index == 0) || (get_last_line_number < index)
-    puts "入力された値が不正です。"
+  if File.exist?("#{file_name}.csv")
+    show(file_name)
   else
-    puts "更新する内容を入力してください"
-    puts
-
-    content = gets.to_s.chomp
-    contents = CSV.read('memo.csv').to_h
-    contents[index.to_s] = content
-
-    write(contents, 'w')
-
-    puts "メモを更新しました！"
+    puts "#{file_name}が見つかりませんでした"
+    exit
   end
+
+  puts "更新する内容を入力してください\n\n"
+  content = gets.to_s.chomp
+
+  write(file_name, content, 'w')
 end
+
 # ===== //メソッドの定義 =====
 
-# 最初に実行される
-if get_last_line_number == 0
+puts "1(新規でメモを作成) 2(既存のメモ編集する)\n\n"
+
+# ユーザーからの入力を待ち受ける
+user_input = gets.to_i
+
+case user_input
+when 1
   create
+  puts "メモを作成しました！"
+when 2
+  update
+  puts "メモを更新しました！"
 else
-  puts "1(新規でメモを作成) 2(既存のメモ編集する)"
-  puts 
-
-  # ユーザーからの入力を待ち受ける
-  memo_type = gets.to_i
-
-  if memo_type == 1
-    create
-  elsif memo_type == 2
-    update
-  else
-    puts 'アプリケーションを終了しました。'
-  end
+  puts 'アプリケーションを終了しました。'
 end
